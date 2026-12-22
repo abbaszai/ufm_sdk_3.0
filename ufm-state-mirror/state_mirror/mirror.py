@@ -1285,7 +1285,7 @@ class Mirror:
             )
             self._identity_written = True
         except Exception:
-            log.exception("could not write the identity record; will try again at the next start")
+            log.exception("could not write the identity record; will retry at the next full scan")
 
     def _start_publisher(self) -> bool:
         """Take the publisher epoch before the first body is written."""
@@ -1377,6 +1377,7 @@ class Mirror:
                     # Whatever changed while no observer ran, and is still on disk.
                     self.full_scan()
                     self.apply_claims()
+                    self._write_identity()
                     last_scan = now
                 self.check_classifier(now=now)
                 self.drain_once(now=now)
@@ -1385,6 +1386,7 @@ class Mirror:
                 if now - last_scan >= scan_interval_s:
                     self.full_scan()
                     self.apply_claims()
+                    self._write_identity()
                     last_scan = now
                 with self._lock:
                     dirty_depth = len(self._dirty)
